@@ -13,6 +13,9 @@ add_executable(raycaster
     Player.c
     EnnemyFuncs.c
     Ray.c
+    GameManager.c
+    Grid.c
+    UtilFuncs.c
 )
 
 target_include_directories(raycaster PRIVATE ./Librairies/include)

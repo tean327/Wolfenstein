@@ -1,4 +1,5 @@
 #include "mathFuncs.h"
+
 /// @brief Convert the x of a coordante from the screen plan to the openGL plan
 /// @return the converted coordonate x
 float ConvertToOpenGLX(float pCoord, int screenWidth)

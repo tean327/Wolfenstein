@@ -2,11 +2,7 @@
 #include <math.h>
 #include "Librairies/include/glad/glad.h"
 #include "Librairies/include/GLFW/glfw3.h"
-#include "LinkedList.h"
-#include "shaders.h"
-#include "Player.h"
-#include "EnnemyFuncs.h"
-#include "Ray.h"
+#include"GameManager.h"
 
 #define PLAYERSIZE 20
 
@@ -120,17 +116,9 @@ Vector2 *origin;
 
 int Init();
 void CreateGrid();
-void PlayerProcess(Player *player);
-int CheckCollision(float pPosX, float pPosY);
-Vector2 *ReturnCollisionPos(float pPosX, float pPosY);
-void RotatePlayer();
-int IsMouseMoving();
-void DrawRays(unsigned int *VAO_Player, unsigned int *VBO_Player, unsigned int *VBO_Color_Player);
 void Create3DWalls(unsigned int *VAO_Walls, unsigned int *VBO_Walls, unsigned int *VBO_Color_Walls);
 void CreateRayVAOsVBOs(unsigned int *VAO_Ray, unsigned int *VBO_RayVertices, unsigned int *VBO_Color);
 void CreateWallsVAOsVBOs(unsigned int *VAO_Walls, unsigned int *VBO_Wallvertices, unsigned int *VBO_Color);
-int KeyPressed(int key);
-// void freeRays(Ray *rays[], int arrSize);
 
 int main(int argc, char *argv[])
 {
@@ -246,10 +234,10 @@ int main(int argc, char *argv[])
     // Allow us to blend the alpha of the textures
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glEnable(GL_BLEND);
-    BMP *ppm = LoadBMP("assets/latest.bmp");
+    BMP *playerCrosshair = LoadBMP("assets/latest.bmp");
     unsigned int VAO_UI, VBO_UI_Vert, VBO_UI_UV;
 
-    if (ppm)
+    if (playerCrosshair)
     {
         glUseProgram(textProgram);
         glGenVertexArrays(1, &VAO_UI);
@@ -269,118 +257,28 @@ int main(int argc, char *argv[])
     }
 
     int keySpacePreviousState = 0;
+
+    GameContext context = {
+        window, window3D, Program, textProgram
+    };
+
+    GameState state = {
+        player, ennemyHead, head, rays, playerCrosshair, origin,
+        model, RayVertices,
+        VAO_Walls, VBO_3D_Vert, VBO_3D_Color, VAO_Grid, VAO_Rays, VBO_RayVertices, VBO_RayColor, VAO_UI, 
+        loc, count, keySpacePreviousState
+    };
+
+    MouseState mouse = {
+        lastMousePos, mousePos, mouseSpeed
+    };
     while (!glfwWindowShouldClose(window) && !glfwWindowShouldClose(window3D) && player->pv > 0)
     {
-        glfwMakeContextCurrent(window);
-        glUseProgram(Program);
-
-        for (int i = 0; i < 16; i++)
-            model[i] = mat1[i];
-        glUniformMatrix4fv(loc, 1, GL_FALSE, model);
-
         crntTime = glfwGetTime();
         deltaTime = crntTime - lastFrame;
         lastFrame = crntTime;
 
-        glClearColor(0.7f, 0.5f, 0.7f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
-        glUseProgram(Program);
-
-        glBindVertexArray(VAO_Grid);
-        glDrawArrays(GL_TRIANGLES, 0, count);
-
-        DrawRays(&VAO_Rays, &VBO_RayVertices, &VBO_RayColor);
-
-        glBindVertexArray(VAO_Rays);
-        glDrawArrays(GL_LINES, 0, NUMBER_OF_RAYS * 2);
-        glBindVertexArray(0);
-
-        if (ennemyHead)
-            Draw2DEnnemies(ennemyHead);
-
-        PlayerProcess(player);
-
-        glfwSwapBuffers(window);
-
-        glfwMakeContextCurrent(window3D);
-        glClearColor(0.7f, 0.5f, 0.7f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        glUseProgram(Program);
-        for (int i = 0; i < 16; i++)
-            model[i] = mat1[i];
-        glUniformMatrix4fv(loc, 1, GL_FALSE, model);
-
-        // Separe la fenetre en deux rectangle de couleur différente, pour toit et sol
-        glEnable(GL_SCISSOR_TEST);
-
-        glScissor(0, HEIGHT / 2, WIDTH, HEIGHT / 2);
-        glClearColor(0.7f, 0.5f, 0.7f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        glScissor(0, 0, WIDTH, HEIGHT / 2);
-        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
-
-        glDisable(GL_SCISSOR_TEST);
-        //=================================================================================
-
-        if (ennemyHead)
-        {
-            ListEnnemy *crrnt = ennemyHead->next;
-            int currentSpaceState = KeyPressed(GLFW_KEY_SPACE);
-            int i = 0;
-            while (crrnt)
-            {
-                
-                int vertCount = CreateEnnemy3DVertices(crrnt->VALUE, rays, playerPosX, playerPosY, playerAngle);
-                if (vertCount > 0)
-                {
-                    glBindVertexArray(crrnt->VALUE->VAO3D);
-                    glDrawArrays(GL_TRIANGLES, 0, vertCount);
-                    glBindVertexArray(0);
-
-                    crrnt->VALUE->timeSinceLastShoot += deltaTime;
-                    ShootPlayer(player, crrnt->VALUE);
-                }
-
-                if (currentSpaceState == 0 && currentSpaceState != keySpacePreviousState)
-                {
-                    ListEnnemy *next = crrnt->next;
-                    if (Shoot(player, &crrnt, window, window3D))
-                    {
-                        crrnt = next;
-                        continue;
-                    }
-                }
-                crrnt = crrnt->next;
-                i++;
-            }
-            keySpacePreviousState = currentSpaceState;
-        }
-
-        Create3DWalls(&VAO_Walls, &VBO_3D_Vert, &VBO_3D_Color);
-        glBindVertexArray(VAO_Walls);
-        glDrawArrays(GL_TRIANGLES, 0, NUMBER_OF_RAYS * 6);
-        glBindVertexArray(0);
-
-        if (ppm)
-        {
-            glUseProgram(textProgram);
-            glDisable(GL_DEPTH_TEST);
-
-            glActiveTexture(GL_TEXTURE0);
-            glBindTexture(GL_TEXTURE_2D, ppm->textureID);
-            glUniform1i(glGetUniformLocation(textProgram, "myTextureSampler"), 0);
-
-            glBindVertexArray(VAO_UI);
-            glDrawArrays(GL_TRIANGLES, 0, 6);
-            glBindVertexArray(0);
-
-            glEnable(GL_DEPTH_TEST);
-        }
-
-        glfwSwapBuffers(window3D);
-
+        UpdateScene(&state, &context, &mouse, deltaTime);
         glfwPollEvents();
     }
 
@@ -572,198 +470,6 @@ void CreateGrid()
     printf("Grid Create\n");
 }
 
-// void CreatePlayer(unsigned int *VAO_Player, unsigned int *VBO_Player, unsigned int *VBO_Color_Player)
-// {
-// }
-
-void PlayerProcess(Player *player)
-{
-    if (KeyPressed(GLFW_KEY_W) && CheckCollision(playerPosX + PLAYERSIZE + cos(playerAngle) * deltaTime * speed, playerPosY + sin(playerAngle) * deltaTime * speed) == 0)
-    {
-        playerPosX += cos(playerAngle) * deltaTime * speed;
-        playerPosY -= sin(playerAngle) * deltaTime * speed;
-    }
-    if (KeyPressed(GLFW_KEY_S) && CheckCollision(playerPosX - cos(playerAngle) * deltaTime * speed, playerPosY - sin(playerAngle) * deltaTime * speed) == 0)
-    {
-        playerPosX -= cos(playerAngle) * deltaTime * speed;
-        playerPosY += sin(playerAngle) * deltaTime * speed;
-    }
-    if (KeyPressed(GLFW_KEY_D) && CheckCollision(playerPosX + sin(playerAngle) * deltaTime * speed, playerPosY + PLAYERSIZE - cos(playerAngle) * deltaTime * speed) == 0)
-    {
-        playerPosX -= sin(playerAngle) * deltaTime * speed;
-        playerPosY -= cos(playerAngle) * deltaTime * speed;
-    }
-    if (KeyPressed(GLFW_KEY_A) && CheckCollision(playerPosX - sin(playerAngle) * deltaTime * speed, playerPosY + cos(playerAngle) * deltaTime * speed) == 0)
-    {
-        playerPosX += sin(playerAngle) * deltaTime * speed;
-        playerPosY += cos(playerAngle) * deltaTime * speed;
-    }
-
-    // Reset if the player is locked somewhere
-    if (KeyPressed(GLFW_KEY_F))
-    {
-        playerPosX = WIDTH / 2;
-        playerPosY = HEIGHT / 2;
-        playerAngle = 0;
-    }
-
-    player->position.X = playerPosX;
-    player->position.Y = playerPosY;
-    player->angle = playerAngle;
-    playerPos->X = ConvertToOpenGLX(playerPosX, WIDTH);
-    playerPos->Y = ConvertToOpenGLY(playerPosY, HEIGHT);
-
-    MultiplyMatriceToVector(model, playerPos);
-
-    RotatePlayer();
-
-    glUniformMatrix4fv(loc, 1, GL_FALSE, model);
-}
-
-int CheckCollision(float pPosX, float pPosY)
-{
-    ListWall *searchNode = head->next;
-    while (searchNode->next != NULL)
-    {
-        if ((*searchNode).VALUE->position->X <= pPosX && (*searchNode).VALUE->size->X >= pPosX && (*searchNode).VALUE->position->Y <= pPosY && (*searchNode).VALUE->size->Y >= pPosY)
-        {
-            return 1;
-        }
-        searchNode = searchNode->next;
-    }
-    return 0;
-}
-
-Vector2 *ReturnCollisionPos(float pPosX, float pPosY)
-{
-    ListWall *searchNode = head->next;
-    while (searchNode->next != NULL)
-    {
-        if ((*searchNode).VALUE->position->X <= pPosX && (*searchNode).VALUE->size->X >= pPosX && (*searchNode).VALUE->position->Y <= pPosY && (*searchNode).VALUE->size->Y >= pPosY)
-        {
-            Wall *lWall = searchNode->VALUE;
-            Vector2 *lVector = (Vector2 *)malloc(sizeof(Vector2));
-            float distLeft = fabs(pPosX - lWall->position->X);
-            float distRight = fabs(lWall->size->X - pPosX);
-            float distTop = fabs(pPosY - lWall->position->Y);
-            float distBottom = fabs(lWall->size->Y - pPosY);
-
-            float minDist = distLeft;
-            lVector->X = lWall->position->X;
-            lVector->Y = pPosY;
-            if (distTop < minDist)
-            {
-                lVector->X = pPosX;
-                lVector->Y = lWall->position->Y;
-            }
-            if (distBottom < minDist)
-            {
-                lVector->X = pPosX;
-                lVector->Y = lWall->size->Y;
-            }
-            if (distRight < minDist)
-            {
-                lVector->X = lWall->size->X;
-                lVector->Y = pPosY;
-            }
-            return lVector;
-        }
-        searchNode = searchNode->next;
-    }
-    return NULL;
-}
-
-void RotatePlayer()
-{
-    if (KeyPressed(GLFW_KEY_LEFT))
-        playerAngle -= deltaTime;
-    if (KeyPressed(GLFW_KEY_RIGHT))
-        playerAngle += deltaTime;
-
-    lastMousePos->X = mousePos->X;
-    lastMousePos->Y = mousePos->Y;
-    glfwGetCursorPos(window, (double *)&mousePos->X, (double *)&mousePos->Y);
-    if (IsMouseMoving() == 1)
-        mouseSpeed = 0.0f;
-    else
-        mouseSpeed = 0.01f;
-    playerAngle += mouseSpeed * deltaTime * (float)(WIDTH / 2 - ((*mousePos).X));
-
-    if (playerAngle > 2 * PI)
-        playerAngle = 0;
-    if (playerAngle < 0)
-        playerAngle = 2 * PI;
-
-    float rotationMatrice[16] = {
-        cos(playerAngle), -sin(playerAngle), 0, 0,
-        sin(playerAngle), cos(playerAngle), 0, 0,
-        0, 0, 1, 0,
-        0, 0, 0, 1};
-
-    MultiplyMatriceToVector(model, origin);
-    MultiplyMatrices(model, model, rotationMatrice);
-    float toPlayer[16];
-    MultiplyMatriceToVector(toPlayer, playerPos);
-    MultiplyMatrices(model, model, toPlayer);
-}
-
-int IsMouseMoving()
-{
-    if (lastMousePos->X != mousePos->X)
-        return 0;
-    return 1;
-}
-
-void DrawRays(unsigned int *VAO_Ray, unsigned int *VBO_RayVertices, unsigned int *VBO_Color)
-{
-    float startAngle = playerAngle - FOV / 2;
-    float finishAngle = playerAngle + FOV / 2;
-    float diffAngle = (FOV) / NUMBER_OF_RAYS;
-    for (int i = 0, j = 0; i < NUMBER_OF_RAYS; i++, j += 6)
-    {
-        float angle = startAngle + diffAngle * i;
-        RayVertices[j] = playerPos->X;
-        RayVertices[j + 1] = playerPos->Y;
-        RayVertices[j + 2] = 0.0f;
-        float x = playerPosX;
-        float y = playerPosY;
-        int iteration = 0;
-        int distance = 1;
-
-        Vector2 *lVector = NULL;
-        while (lVector == NULL && iteration < (8 * 10 * 20 / distance))
-        {
-            lVector = ReturnCollisionPos(x, y);
-            iteration++;
-            x += distance * cos(angle);
-            y -= distance * sin(angle);
-        }
-
-        RayVertices[j + 3] = ConvertToOpenGLX(x, WIDTH);
-        RayVertices[j + 4] = ConvertToOpenGLY(y, HEIGHT);
-        RayVertices[j + 5] = 0.0f;
-
-        rays[i]->pointA->X = playerPosX;
-        rays[i]->pointA->Y = playerPosY;
-        rays[i]->norme = CalculRayDistance(playerPosX, playerPosY, x, y, angle, playerAngle);
-        rays[i]->rayAngle = angle;
-        if (lVector != NULL)
-        {
-            free(rays[i]->pointB);
-            rays[i]->pointB = lVector;
-        }
-        else
-        {
-            rays[i]->pointB->X = x;
-            rays[i]->pointB->Y = y;
-        }
-    }
-
-    glBindVertexArray(*VAO_Ray);
-    glBindBuffer(GL_ARRAY_BUFFER, *VBO_RayVertices);
-    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(RayVertices), RayVertices);
-}
-
 void Create3DWalls(unsigned int *VAO_Walls, unsigned int *VBO_Walls, unsigned int *VBO_Color_Walls)
 {
     float zoom = 0.02f; // the smaller this is the bigger the walls will be
@@ -848,9 +554,4 @@ void CreateWallsVAOsVBOs(unsigned int *VAO_Wall, unsigned int *VBO_Wall_Vertices
     glEnableVertexAttribArray(1);
 
     glBindVertexArray(0);
-}
-
-int KeyPressed(int key)
-{
-    return glfwGetKey(window, key) || glfwGetKey(window3D, key);
 }

@@ -52,107 +52,77 @@ int Shoot(Player *player, ListEnnemy **ennemyNode, GLFWwindow *window2D, GLFWwin
     return 0;
 }
 
-// void CreatePlayer(unsigned int *VAO_Player, unsigned int *VBO_Player, unsigned int *VBO_Color_Player)
-// {
-//     float xS[6] = {playerPosX, playerPosX, playerPosX + PLAYERSIZE, playerPosX, playerPosX + PLAYERSIZE, playerPosX + PLAYERSIZE};
-//     float yS[6] = {playerPosY, playerPosY + PLAYERSIZE, playerPosY + PLAYERSIZE, playerPosY, playerPosY, playerPosY + PLAYERSIZE};
-//     int index = 0;
-//     for (int i = 0; i < 6; i++)
-//     {
-//         vertices[index++] = ConvertToOpenGLX(xS[i], WIDTH);
-//         vertices[index++] = ConvertToOpenGLY(yS[i], HEIGHT);
-//         vertices[index] = 0.0f;
-//         if (index + 1 <= 18)
-//             index++;
-//     }
+void PlayerProcess(Player *p, GLFWwindow* window, GLFWwindow* window3D, float deltaTime, ListWall* head, Vector2* origin, Vector2* lastMousePos, Vector2* mousePos, float mouseSpeed, float* model, unsigned int loc)
+{
+    if (KeyPressed(GLFW_KEY_W, window, window3D) && CheckCollision(head, p->position.X + PLAYER_SIZE + cos(p->angle) * deltaTime * p->speed, p->position.Y + sin(p->angle) * deltaTime * p->speed) == 0)
+    {
+        p->position.X += cos(p->angle) * deltaTime * p->speed;
+        p->position.Y -= sin(p->angle) * deltaTime * p->speed;
+    }
+    if (KeyPressed(GLFW_KEY_S, window, window3D) && CheckCollision(head, p->position.X  - cos(p->angle) * deltaTime * p->speed, p->position.Y - sin(p->angle) * deltaTime * p->speed) == 0)
+    {
+        p->position.X  -= cos(p->angle) * deltaTime * p->speed;
+        p->position.Y += sin(p->angle) * deltaTime * p->speed;
+    }
+    if (KeyPressed(GLFW_KEY_D, window, window3D) && CheckCollision(head, p->position.X  + sin(p->angle) * deltaTime * p->speed, p->position.Y + PLAYER_SIZE - cos(p->angle) * deltaTime * p->speed) == 0)
+    {
+        p->position.X  -= sin(p->angle) * deltaTime * p->speed;
+        p->position.Y -= cos(p->angle) * deltaTime * p->speed;
+    }
+    if (KeyPressed(GLFW_KEY_A, window, window3D) && CheckCollision(head, p->position.X  - sin(p->angle) * deltaTime * p->speed, p->position.Y + cos(p->angle) * deltaTime * p->speed) == 0)
+    {
+        p->position.X  += sin(p->angle) * deltaTime * p->speed;
+        p->position.Y += cos(p->angle) * deltaTime * p->speed;
+    }
 
-//     glGenBuffers(1, VBO_Player);
-//     glBindBuffer(GL_ARRAY_BUFFER, *VBO_Player);
-//     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-//     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *)0);
-//     glEnableVertexAttribArray(0);
+    // Reset if the player is locked somewhere
+    if (KeyPressed(GLFW_KEY_F, window, window3D))
+    {
+        p->position.X = WIDTH / 2;
+        p->position.Y = HEIGHT / 2;
+        p->angle = 0;
+    }
 
-//     glGenBuffers(1, VBO_Color_Player);
-//     glBindBuffer(GL_ARRAY_BUFFER, *VBO_Color_Player);
-//     glBufferData(GL_ARRAY_BUFFER, sizeof(color), color, GL_STATIC_DRAW);
-//     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *)0);
-//     glEnableVertexAttribArray(1);
+    p->positionInOpenGLCoord.X = ConvertToOpenGLX(p->position.X, WIDTH);
+    p->positionInOpenGLCoord.Y = ConvertToOpenGLY(p->position.Y, HEIGHT);
 
-//     glBindVertexArray(0);
+    MultiplyMatriceToVector(model, &p->positionInOpenGLCoord);
 
-//     glUniformMatrix4fv(loc, 1, GL_FALSE, model);
-// }
+    RotatePlayer(p, window, window3D, origin, lastMousePos, mousePos, mouseSpeed, deltaTime, model);
 
-// void Player()
-// {
-//     if (KeyPressed(GLFW_KEY_W) && CheckCollision(playerPosX + PLAYERSIZE + cos(playerAngle) * deltaTime * speed, playerPosY + sin(playerAngle) * deltaTime * speed) == 0)
-//     {
-//         playerPosX += cos(playerAngle) * deltaTime * speed;
-//         playerPosY -= sin(playerAngle) * deltaTime * speed;
-//     }
-//     if (KeyPressed(GLFW_KEY_S) && CheckCollision(playerPosX - cos(playerAngle) * deltaTime * speed, playerPosY - sin(playerAngle) * deltaTime * speed) == 0)
-//     {
-//         playerPosX -= cos(playerAngle) * deltaTime * speed;
-//         playerPosY += sin(playerAngle) * deltaTime * speed;
-//     }
-//     if (KeyPressed(GLFW_KEY_D) && CheckCollision(playerPosX + sin(playerAngle) * deltaTime * speed, playerPosY + PLAYERSIZE - cos(playerAngle) * deltaTime * speed) == 0)
-//     {
-//         playerPosX -= sin(playerAngle) * deltaTime * speed;
-//         playerPosY -= cos(playerAngle) * deltaTime * speed;
-//     }
-//     if (KeyPressed(GLFW_KEY_A) && CheckCollision(playerPosX - sin(playerAngle) * deltaTime * speed, playerPosY + cos(playerAngle) * deltaTime * speed) == 0)
-//     {
-//         playerPosX += sin(playerAngle) * deltaTime * speed;
-//         playerPosY += cos(playerAngle) * deltaTime * speed;
-//     }
+    glUniformMatrix4fv(loc, 1, GL_FALSE, model);
+}
 
-//     // Reset if the player is locked somewhere
-//     if (KeyPressed(GLFW_KEY_F))
-//     {
-//         playerPosX = WIDTH / 2;
-//         playerPosY = HEIGHT / 2;
-//         playerAngle = 0;
-//     }
-//     playerPos->X = ConvertToOpenGLX(playerPosX, WIDTH);
-//     playerPos->Y = ConvertToOpenGLY(playerPosY, HEIGHT);
+void RotatePlayer(Player *p, GLFWwindow* window, GLFWwindow* window3D, Vector2* origin, Vector2* lastMousePos, Vector2* mousePos, float mouseSpeed, float deltaTime, float* model)
+{
+    if (KeyPressed(GLFW_KEY_LEFT, window, window3D))
+        p->angle -= deltaTime;
+    if (KeyPressed(GLFW_KEY_RIGHT, window, window3D))
+        p->angle += deltaTime;
 
-//     MultiplyMatriceToVector(model, playerPos);
+    lastMousePos->X = mousePos->X;
+    lastMousePos->Y = mousePos->Y;
+    glfwGetCursorPos(window, (double *)&mousePos->X, (double *)&mousePos->Y);
+    if (IsMouseMoving(*lastMousePos, *mousePos) == 1)
+        mouseSpeed = 0.0f;
+    else
+        mouseSpeed = 0.01f;
+    p->angle += mouseSpeed * deltaTime * (float)(WIDTH / 2 - ((*mousePos).X));
 
-//     RotatePlayer();
+    if (p->angle > 2 * PI)
+        p->angle = 0;
+    if (p->angle < 0)
+        p->angle = 2 * PI;
 
-//     glUniformMatrix4fv(loc, 1, GL_FALSE, model);
-// }
+    float rotationMatrice[16] = {
+        cos(p->angle), -sin(p->angle), 0, 0,
+        sin(p->angle), cos(p->angle), 0, 0,
+        0, 0, 1, 0,
+        0, 0, 0, 1};
 
-// void RotatePlayer()
-// {
-//     if (KeyPressed(GLFW_KEY_LEFT))
-//         playerAngle -= deltaTime;
-//     if (KeyPressed(GLFW_KEY_RIGHT))
-//         playerAngle += deltaTime;
-
-//     lastMousePos->X = mousePos->X;
-//     lastMousePos->Y = mousePos->Y;
-//     glfwGetCursorPos(window, (double *)&mousePos->X, (double *)&mousePos->Y);
-//     if (IsMouseMoving() == 1)
-//         mouseSpeed = 0.0f;
-//     else
-//         mouseSpeed = 0.01f;
-//     playerAngle += mouseSpeed * deltaTime * (float)(WIDTH / 2 - ((*mousePos).X));
-
-//     if (playerAngle > 2 * PI)
-//         playerAngle = 0;
-//     if (playerAngle < 0)
-//         playerAngle = 2 * PI;
-
-//     float rotationMatrice[16] = {
-//         cos(playerAngle), -sin(playerAngle), 0, 0,
-//         sin(playerAngle), cos(playerAngle), 0, 0,
-//         0, 0, 1, 0,
-//         0, 0, 0, 1};
-
-//     MultiplyMatriceToVector(model, origin);
-//     MultiplyMatrices(model, model, rotationMatrice);
-//     float toPlayer[16];
-//     MultiplyMatriceToVector(toPlayer, playerPos);
-//     MultiplyMatrices(model, model, toPlayer);
-// }
+    MultiplyMatriceToVector(model, origin);
+    MultiplyMatrices(model, model, rotationMatrice);
+    float toPlayer[16];
+    MultiplyMatriceToVector(toPlayer, &p->positionInOpenGLCoord);
+    MultiplyMatrices(model, model, toPlayer);
+}
