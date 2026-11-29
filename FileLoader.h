@@ -1,5 +1,5 @@
 #ifndef FILELOADER_H_
-#define FILELOAEDER_H_
+#define FILELOADER_H_
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>

@@ -2,6 +2,7 @@
 #include "Librairies/include/glad/glad.h"
 #include "Librairies/include/GLFW/glfw3.h"
 #include"GameManager.h"
+#include"UIManager.h"
 
 #define PLAYERSIZE 20
 

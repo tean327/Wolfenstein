@@ -17,6 +17,8 @@ add_executable(raycaster
     Grid.c
     UtilFuncs.c
     Walls.c
+    Button.c
+    UIManager.c
 )
 
 target_include_directories(raycaster PRIVATE ./Librairies/include)
