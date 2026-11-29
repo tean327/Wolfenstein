@@ -7,7 +7,7 @@ typedef struct
 {
     ButtonPtr_ListNode* btnHead;
     GLFWwindow* window;
-    Vector2 mousePos;
+    Vector2* mousePos;
 } UIstate;
 
 void RenderUI(UIstate* state);

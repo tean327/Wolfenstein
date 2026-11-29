@@ -2,6 +2,8 @@
 
 void RenderUI(UIstate* state)
 {
+    glfwMakeContextCurrent(state->window);
+    
     ButtonPtr_ListNode* btn = state->btnHead->next;
     while(btn)
     {

@@ -26,7 +26,8 @@ DEFINE_LIST(ButtonPtr)
 
 Button* CreateButton(void (*onClickFunc)(), const char* textureFileName, int posX, int posY, int sizeX, int sizeY, int height, int width, GLuint pProgram);
 void DrawButton(Button* btn);
-void ButtonProcess(Button* btn, GLFWwindow* window3D, Vector2 mousePos);
-void HandlePress(Button* btn, GLFWwindow* window3D, Vector2 mousePos);
-void DestroyButton(Button* btn);
+void ButtonProcess(Button* btn, GLFWwindow* window3D, Vector2* mousePos);
+void HandlePress(Button* btn, GLFWwindow* window3D, Vector2* mousePos);
+void DestroyButton(Button** btn);
+void Button1OnClick();
 #endif

@@ -140,6 +140,10 @@ int main(int argc, char *argv[])
     if(!ennemyHead)
         return 2;
 
+    ButtonPtr_ListNode* btnHead = ButtonPtrCreateList(DestroyButton, NULL, NULL);
+    if(!btnHead)
+        return 2;
+
     if (Init() == 1)
         return 1;
 
@@ -216,6 +220,8 @@ int main(int argc, char *argv[])
     glGenVertexArrays(1, &VAO_Walls);
     CreateWallsVAOsVBOs(&VAO_Walls, &VBO_3D_Vert, &VBO_3D_Color);
 
+    ButtonPtrAddAtEndOfList(btnHead, CreateButton(Button1OnClick, "assets/BUTTON.bmp", 0, HEIGHT, 150, HEIGHT - 50, HEIGHT, WIDTH, textProgram));
+
     float crntTime, lastFrame;
 
     glClearColor(0.7f, 0.5f, 0.7f, 1.0f);
@@ -261,14 +267,6 @@ int main(int argc, char *argv[])
 
     int keySpacePreviousState = 0;
 
-    int i = 0;
-    ListWall *searchNode = head;
-    printf("HERE\n");
-    while (searchNode->next != NULL)
-    {
-        printf("NOEUD n°%d: %p\n", i++, searchNode);
-        searchNode = searchNode->next;
-    }
 
     GameContext context = {
         window, window3D, Program, textProgram
@@ -286,6 +284,10 @@ int main(int argc, char *argv[])
         lastMousePos, mousePos, mouseSpeed
     };
 
+    UIstate uiState = {
+        btnHead, window3D, mousePos
+    };
+
     while (!glfwWindowShouldClose(window) && !glfwWindowShouldClose(window3D) && player->pv > 0)
     {
         crntTime = glfwGetTime();
@@ -293,6 +295,8 @@ int main(int argc, char *argv[])
         lastFrame = crntTime;
 
         UpdateScene(&state, &context, &mouse, deltaTime);
+        RenderUI(&uiState);
+        glfwSwapBuffers(window3D);
         glfwPollEvents();
     }
 

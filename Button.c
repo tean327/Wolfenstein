@@ -83,26 +83,34 @@ void DrawButton(Button* btn)
     glEnable(GL_DEPTH_TEST);
 }
 
-void ButtonProcess(Button* btn, GLFWwindow* window3D, Vector2 mousePos)
+void ButtonProcess(Button* btn, GLFWwindow* window3D, Vector2* mousePos)
 {
     HandlePress(btn, window3D, mousePos);
     DrawButton(btn);
 }
 
-void HandlePress(Button* btn, GLFWwindow* window3D, Vector2 mousePos)
+void HandlePress(Button* btn, GLFWwindow* window3D, Vector2* mousePos)
 {
-    if(glfwGetKey(window3D, GLFW_MOUSE_BUTTON_LEFT))
+    if(glfwGetMouseButton(window3D, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS)
     {
-        if(mousePos.X >= btn->position.X && mousePos.X <= btn->size.X 
-            && mousePos.Y >= btn->position.Y && mousePos.Y <= btn->size.Y)
+        printf("MOUSEPOS: (%f, %f)   POS: (%f, %f), SIZE: (%f, %f)\n", mousePos->X, mousePos->Y, btn->position.X, btn->position.Y, btn->size.X, btn->size.Y);
+        if(mousePos->X >= btn->position.X && mousePos->X <= btn->size.X 
+            && mousePos->Y <= btn->position.Y && mousePos->Y >= btn->size.Y)
         {
-            btn->onClick();
+            if(btn->onClick)
+                btn->onClick();
         }
     }
 }
 
-void DestroyButton(Button* btn)
+void DestroyButton(Button** btn)
 {
-    free(btn->texture);
-    free(btn);
+    free((*btn)->texture);
+    free(*btn);
+}
+
+
+void Button1OnClick()
+{
+    printf("PRESS\n");
 }

@@ -23,10 +23,6 @@ void Create3DWalls(Ray** rays, unsigned int *VAO_Walls, unsigned int *VBO_Walls,
 
         float yS[6] = {yTop, yBottom, yBottom, yTop, yTop, yBottom};
 
-         if (i == NUMBER_OF_RAYS / 2)
-            fprintf(stderr, "Rays n°%d norme=%f wallHeight=%f yTop=%f xL=%d xR=%d\n",
-                i, rays[i]->norme, wallHeight, yTop, xLeft, xRight);   
-
         for (int j = 0; j < 6; j++)
         {
             Wall3DVert[index++] = ConvertToOpenGLX(xS[j], WIDTH);
