@@ -1,5 +1,4 @@
 #include <stdio.h>
-#include <math.h>
 #include "Librairies/include/glad/glad.h"
 #include "Librairies/include/GLFW/glfw3.h"
 #include"GameManager.h"
@@ -59,15 +58,15 @@ const char *textVert = "#version 330 core\n"
 
 GLFWwindow *window;
 GLFWwindow *window3D;
-int map[GRID_HEIGHT][GRID_WIDTH] = {
-    {1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
-    {1, 0, 0, 0, 0, 0, 0, 0, 1, 1},
-    {1, 0, 0, 0, 1, 0, 1, 1, 0, 1},
-    {1, 0, 0, 0, 1, 0, 1, 0, 0, 1},
-    {1, 0, 1, 0, 0, 0, 0, 0, 0, 1},
-    {1, 0, 0, 0, 1, 0, 1, 0, 0, 1},
-    {1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}};
+// int map[GRID_HEIGHT][GRID_WIDTH] = {
+//     {1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+//     {1, 0, 0, 0, 0, 0, 0, 0, 1, 1},
+//     {1, 0, 0, 0, 1, 0, 1, 1, 0, 1},
+//     {1, 0, 0, 0, 1, 0, 1, 0, 0, 1},
+//     {1, 0, 1, 0, 0, 0, 0, 0, 0, 1},
+//     {1, 0, 0, 0, 1, 0, 1, 0, 0, 1},
+//     {1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+//     {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}};
 
 GLfloat gridVertices[3 * 6 * GRID_HEIGHT * GRID_WIDTH];
 GLfloat gridColor[3 * 6 * GRID_HEIGHT * GRID_WIDTH];
@@ -115,8 +114,7 @@ Vector2 *playerPos;
 Vector2 *origin;
 
 int Init();
-void CreateGrid();
-void Create3DWalls(unsigned int *VAO_Walls, unsigned int *VBO_Walls, unsigned int *VBO_Color_Walls);
+// void CreateGrid();
 void CreateRayVAOsVBOs(unsigned int *VAO_Ray, unsigned int *VBO_RayVertices, unsigned int *VBO_Color);
 void CreateWallsVAOsVBOs(unsigned int *VAO_Walls, unsigned int *VBO_Wallvertices, unsigned int *VBO_Color);
 
@@ -133,7 +131,11 @@ int main(int argc, char *argv[])
     origin->X = ConvertToOpenGLX(WIDTH / 2 - PLAYERSIZE / 2, WIDTH);
     origin->Y = ConvertToOpenGLY(HEIGHT / 2 - PLAYERSIZE / 2, HEIGHT);
 
-    ListEnnemy *ennemyHead = (ListEnnemy*)calloc(1, sizeof(ListEnnemy));
+    head = CreateListWall();
+    if(!head)
+        return 2;
+
+    ListEnnemy *ennemyHead = CreateListEnnemy();
     if(!ennemyHead)
         return 2;
 
@@ -154,7 +156,7 @@ int main(int argc, char *argv[])
 
     glClearColor(0.7f, 0.5f, 0.7f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
-    CreateGrid();
+    CreateGrid(&TileSizeX, &TileSizeY, head, gridVertices, gridColor);
 
     glUseProgram(Program);
     unsigned int VBOVertices, VBOColor, VBO_RayVertices, VBO_RayColor, VBO_3D_Vert, VBO_3D_Color, VAO_Grid, VAO_Rays, VAO_Walls;
@@ -258,12 +260,22 @@ int main(int argc, char *argv[])
 
     int keySpacePreviousState = 0;
 
+    int i = 0;
+    ListWall *searchNode = head;
+    printf("HERE\n");
+    while (searchNode->next != NULL)
+    {
+        printf("NOEUD n°%d: %p\n", i++, searchNode);
+        searchNode = searchNode->next;
+    }
+
     GameContext context = {
         window, window3D, Program, textProgram
     };
 
     GameState state = {
         player, ennemyHead, head, rays, playerCrosshair, origin,
+        Wall3DVert, Wall3DColor,
         model, RayVertices,
         VAO_Walls, VBO_3D_Vert, VBO_3D_Color, VAO_Grid, VAO_Rays, VBO_RayVertices, VBO_RayColor, VAO_UI, 
         loc, count, keySpacePreviousState
@@ -272,6 +284,7 @@ int main(int argc, char *argv[])
     MouseState mouse = {
         lastMousePos, mousePos, mouseSpeed
     };
+
     while (!glfwWindowShouldClose(window) && !glfwWindowShouldClose(window3D) && player->pv > 0)
     {
         crntTime = glfwGetTime();
@@ -390,128 +403,6 @@ int Init()
     return 0;
 }
 
-void CreateGrid()
-{
-    int index = 0;
-    TileSizeX = WIDTH / GRID_WIDTH;
-    TileSizeY = HEIGHT / GRID_HEIGHT;
-    head = (ListWall *)malloc(sizeof(ListWall));
-    if(!head)
-    {
-        printf("Can't allocate memory for head wall\n");
-        exit(2);
-    }
-    head->next = NULL;
-    head->VALUE = NULL;
-    for (int x = 0; x < WIDTH; x += TileSizeX)
-    {
-        for (int y = 0; y < HEIGHT; y += TileSizeY)
-        {
-            float xS[6] = {x, x, x + TileSizeX - 5, x, x + TileSizeX - 5, x + TileSizeX - 5};
-            float yS[6] = {y, y + TileSizeY - 5, y + TileSizeY - 5, y, y, y + TileSizeY - 5};
-            switch (map[(y / TileSizeY)][(x / TileSizeX)])
-            {
-            case 0:
-                // Create floor
-                printf("Floor at x: %i y: %i\n", x, y);
-
-                for (int i = 0; i < 6; i++)
-                {
-                    gridColor[index] = 0.0f;
-                    gridVertices[index++] = ConvertToOpenGLX(xS[i], WIDTH);
-                    gridColor[index] = 0.0f;
-                    gridVertices[index++] = ConvertToOpenGLY(yS[i], HEIGHT);
-                    gridColor[index] = 0.0f;
-                    gridVertices[index] = 0.0f;
-                    if (index + 1 <= 3 * 6 * GRID_HEIGHT * GRID_WIDTH)
-                        index++;
-                    else
-                        break;
-                }
-                break;
-
-            case 1:
-                // Create Wall
-                printf("Wall at x: %i y: %i\n", x, y);
-                Vector2 *lPos = (Vector2 *)malloc(sizeof(Vector2));
-                lPos->X = x;
-                lPos->Y = y;
-
-                Vector2 *lSize = (Vector2 *)malloc(sizeof(Vector2));
-                lSize->X = x + TileSizeX;
-                lSize->Y = y + TileSizeY;
-
-                Wall *lWall = (Wall *)malloc(sizeof(Wall));
-                lWall->position = lPos;
-                lWall->size = lSize;
-
-                lWall->position->X = x;
-                lWall->position->Y = y;
-                lWall->size->X = x + TileSizeX;
-                lWall->size->Y = y + TileSizeY;
-                AddAtEndOfListWall(lWall, head);
-                for (int i = 0; i < 6; i++)
-                {
-                    gridColor[index] = 1.0f;
-                    gridVertices[index++] = ConvertToOpenGLX(xS[i], WIDTH);
-                    gridColor[index] = 1.0f;
-                    gridVertices[index++] = ConvertToOpenGLY(yS[i], HEIGHT);
-                    gridColor[index] = 1.0f;
-                    gridVertices[index] = 0.0f;
-                    if (index + 1 <= 3 * 6 * 8 * 10)
-                        index++;
-                    else
-                        break;
-                }
-                break;
-            }
-        }
-    }
-    printf("Grid Create\n");
-}
-
-void Create3DWalls(unsigned int *VAO_Walls, unsigned int *VBO_Walls, unsigned int *VBO_Color_Walls)
-{
-    float zoom = 0.02f; // the smaller this is the bigger the walls will be
-    float projPlaneDist = (WIDTH / 2.0f) / tanf(FOV / 2.0f);
-
-    int index = 0;
-    int indexColor = 0;
-    for (int i = 0; i < NUMBER_OF_RAYS; i++)
-    {
-        int xLeft = (int)((float)WIDTH * i / NUMBER_OF_RAYS);
-        int xRight = (int)((float)WIDTH * (i + 1) / NUMBER_OF_RAYS);
-
-        float wallHeight = projPlaneDist / (rays[i]->norme * zoom);
-        float yTop = HEIGHT / 2 - wallHeight / 2;
-        float yBottom = yTop + wallHeight;
-
-        float xS[6] = {
-            xLeft, xLeft, xRight,
-            xLeft, xRight, xRight};
-
-        float yS[6] = {yTop, yBottom, yBottom, yTop, yTop, yBottom};
-
-        for (int j = 0; j < 6; j++)
-        {
-            Wall3DVert[index++] = ConvertToOpenGLX(xS[j], WIDTH);
-            Wall3DVert[index++] = ConvertToOpenGLY(yS[j], HEIGHT);
-            Wall3DVert[index++] = 0.0f;
-
-            Wall3DColor[indexColor++] = 1.0f;
-            Wall3DColor[indexColor++] = 1.0f;
-            Wall3DColor[indexColor++] = 1.0f;
-        }
-    }
-
-    glBindVertexArray(*VAO_Walls);
-    glBindBuffer(GL_ARRAY_BUFFER, *VBO_Walls);
-    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(Wall3DVert), Wall3DVert);
-
-    glBindBuffer(GL_ARRAY_BUFFER, *VBO_Color_Walls);
-    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(Wall3DColor), Wall3DColor);
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-}
 
 void CreateRayVAOsVBOs(unsigned int *VAO_Ray, unsigned int *VBO_RayVertices, unsigned int *VBO_Color)
 {

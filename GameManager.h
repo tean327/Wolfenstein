@@ -4,7 +4,7 @@
 #include "LinkedList.h"
 #include "Player.h"
 #include "EnnemyFuncs.h"
-#include "Ray.h"
+#include "Walls.h"
 
 //All of the game elements such as the player, ennemies, walls and their VAOS
 typedef struct 
@@ -15,6 +15,8 @@ typedef struct
     Ray** rays;
     BMP* playerCrosshair;
     Vector2* origin;
+    GLfloat* Wall3DVert;
+    GLfloat* Wall3DColor;
     float* modelMat;
     float* RayVertices;
     unsigned int VAO_Walls;

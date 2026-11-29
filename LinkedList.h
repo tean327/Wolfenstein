@@ -26,10 +26,12 @@ typedef struct ListEnnemyNode
 
 #pragma endregion
 
+ListWall* CreateListWall();
 void AddAtEndOfListWall(Wall *value, ListWall *head);
 int IsInsideListWall(ListWall *head, Wall *value);
 void FreeListWallMemory(ListWall *head);
 
+ListEnnemy* CreateListEnnemy();
 void AddAtEndOfListEnnemy(Ennemy *value, ListEnnemy *head);
 int IsInsideListEnnemy(ListEnnemy *head, Ennemy *value);
 void FreeListEnnemyMemory(ListEnnemy *head, GLFWwindow *window2D, GLFWwindow *window3D);

@@ -5,6 +5,20 @@
 #include <string.h>
 
 
+ListWall* CreateListWall()
+{
+    ListWall* head = (ListWall *)malloc(sizeof(ListWall));
+    if(!head)
+    {
+        printf("Can't allocate memory for head wall\n");
+        return NULL;
+    }
+    head->next = NULL;
+    head->VALUE = NULL;
+
+    return head;
+}
+
 void AddAtEndOfListWall(Wall *value, ListWall *head)
 {
     ListWall *newNode = (ListWall *)malloc(sizeof(ListWall));
@@ -69,6 +83,21 @@ void FreeListWallMemory(ListWall *head)
     }
 }
 
+
+ListEnnemy* CreateListEnnemy()
+{
+    ListEnnemy* head = (ListEnnemy *)malloc(sizeof(ListEnnemy));
+    if(!head)
+    {
+        printf("Can't allocate memory for head wall\n");
+        return NULL;
+    }
+    head->next = NULL;
+    head->previous = NULL;
+    head->VALUE = NULL;
+
+    return head;
+}
 
 void AddAtEndOfListEnnemy(Ennemy *value, ListEnnemy *head)
 {

@@ -90,7 +90,15 @@ void UpdateScene(GameState *state, GameContext *context, MouseState *mouse, floa
         state->keySpacePreviousState = currentSpaceState;
     }
 
-    Create3DWalls(&state->VAO_Walls, &state->VBO_3D_Vert, &state->VBO_3D_Color);
+    Create3DWalls(state->rays, &state->VAO_Walls, &state->VBO_3D_Vert, &state->VBO_3D_Color, state->Wall3DVert, state->Wall3DColor, 18 * NUMBER_OF_RAYS * (int)sizeof(GLfloat), 18 * NUMBER_OF_RAYS * (int)sizeof(GLfloat));
+    
+    printf("=============================================\n");
+    for(int i = 0; i < 18 * NUMBER_OF_RAYS; i += 3)
+    {
+        printf("X: %f, Y: %f, Z: %f\n", state->Wall3DVert[i], state->Wall3DVert[i+1], state->Wall3DVert[i+2]);
+    }
+    printf("=============================================\n");
+
     glBindVertexArray(state->VAO_Walls);
     glDrawArrays(GL_TRIANGLES, 0, NUMBER_OF_RAYS * 6);
     glBindVertexArray(0);
